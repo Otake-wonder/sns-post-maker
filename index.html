@@ -1,0 +1,1511 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>SNS投稿文メーカー</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0f19" media="(prefers-color-scheme: dark)">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f6f7fb;--card:#fff;--card2:#f9fafb;--b:#d7dbe7;
+  --txt:#111827;--mut:#6b7280;--ok:#166534;--ng:#b91c1c;
+  --btn:#fff;--btnTxt:#111827;--primary:#2563eb;--primaryTxt:#fff;
+  --danger:#b91c1c;--shadow:0 1px 2px rgba(0,0,0,.06);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0b0f19;--card:#171c28;--card2:#111827;--b:#384152;
+    --txt:#f9fafb;--mut:#c4cad5;--ok:#7ee787;--ng:#ff8a8a;
+    --btn:#222938;--btnTxt:#f9fafb;--primary:#3b82f6;--primaryTxt:#fff;
+    --danger:#fca5a5;--shadow:0 1px 2px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+  background:var(--bg);
+  color:var(--txt);
+}
+.wrap{
+  max-width:860px;
+  margin:0 auto;
+  padding:calc(14px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
+}
+h1{font-size:22px;line-height:1.2;margin:4px 0 10px;}
+.card{
+  background:var(--card);
+  border:1px solid var(--b);
+  border-radius:14px;
+  padding:11px;
+  box-shadow:var(--shadow);
+  margin-bottom:10px;
+  overflow:hidden;
+}
+.label{font-size:12px;color:var(--mut);margin-bottom:5px;}
+.mini{font-size:12px;color:var(--mut);margin-top:6px;line-height:1.45;}
+.big{font-size:22px;font-weight:800;line-height:1.2;}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.top{display:grid;grid-template-columns:1.1fr .9fr;gap:8px;margin:10px 0;}
+
+input,textarea,select{
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  border:1px solid var(--b);
+  border-radius:12px;
+  padding:11px 12px;
+  font-size:16px;
+  line-height:1.45;
+  background:var(--card);
+  color:var(--txt);
+  box-shadow:var(--shadow);
+}
+select{
+  appearance:auto;
+  -webkit-appearance:menulist;
+}
+
+/* iOS WebViewのdate入力は内部の最小幅が大きくなりやすいので、日付だけ専用幅にする */
+.dateWrap{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  width:100%;
+  overflow:hidden;
+}
+input[type="date"].dateCompact{
+  width:190px;
+  max-width:190px;
+  min-width:190px;
+  padding-left:10px;
+  padding-right:6px;
+  font-size:15px;
+  text-align:center;
+  appearance:auto;
+  -webkit-appearance:auto;
+}
+.dateHint{
+  margin-left:8px;
+  color:var(--mut);
+  font-size:12px;
+  white-space:nowrap;
+}
+
+.venuePickerArea{
+  position:relative;
+  width:100%;
+}
+.venuePicker{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 72px;
+  gap:6px;
+  align-items:center;
+}
+.venuePicker input{
+  min-height:44px;
+}
+.venueToggle{
+  min-height:44px;
+  padding-left:6px;
+  padding-right:6px;
+}
+.venueOptions{
+  display:none;
+  margin-top:6px;
+  max-height:220px;
+  overflow:auto;
+  border:1px solid var(--b);
+  border-radius:12px;
+  background:var(--card);
+  padding:6px;
+  box-shadow:var(--shadow);
+  gap:5px;
+}
+.venueOptions.show{
+  display:grid;
+}
+.venueOptionBtn{
+  width:100%;
+  min-height:34px;
+  padding:7px 9px;
+  text-align:left;
+  font-size:13px;
+  font-weight:650;
+  border-radius:9px;
+  background:var(--card2);
+}
+.venueOptionEmpty{
+  color:var(--mut);
+  font-size:13px;
+  padding:8px;
+}
+
+textarea{min-height:132px;resize:vertical;}
+textarea.small{min-height:76px;}
+.output{min-height:220px;}
+.tagOutput{min-height:64px;font-weight:650;}
+.venueListEdit{min-height:240px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;}
+.formGrid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0;}
+button{
+  border:1px solid var(--b);
+  background:var(--btn);
+  color:var(--btnTxt);
+  border-radius:11px;
+  padding:9px 8px;
+  font-size:13px;
+  font-weight:650;
+  line-height:1.25;
+  min-height:40px;
+  text-align:center;
+  box-shadow:var(--shadow);
+}
+button.primary{background:var(--primary);border-color:var(--primary);color:var(--primaryTxt);}
+button.danger{color:var(--danger);}
+button.undo{font-weight:800;}
+button:active{transform:translateY(1px);opacity:.88;}
+details summary{
+  cursor:pointer;
+  color:var(--txt);
+  font-weight:700;
+  padding:6px 0;
+}
+.checkLine{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:13px;
+  font-weight:700;
+  margin-top:8px;
+}
+.checkLine input{width:auto;box-shadow:none;transform:scale(1.1);}
+.tagList{display:grid;grid-template-columns:1fr;gap:7px;margin-top:8px;}
+.tagItem{
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:8px;
+  align-items:center;
+  background:var(--card2);
+  border:1px solid var(--b);
+  border-radius:12px;
+  padding:8px;
+}
+.tagItem.selectOnly{grid-template-columns:1fr;}
+.tagLabel{display:flex;align-items:center;gap:8px;min-width:0;}
+.tagLabel input{width:auto;box-shadow:none;transform:scale(1.15);}
+.tagText{font-size:15px;font-weight:650;overflow-wrap:anywhere;}
+.tagTools{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;}
+.tagTools button{min-height:30px;padding:5px 7px;font-size:12px;border-radius:8px;}
+.empty{color:var(--mut);font-size:13px;padding:10px;}
+.sectionTitle{font-size:13px;font-weight:800;margin:14px 0 6px;}
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:18px;
+  transform:translateX(-50%);
+  background:#111827;
+  color:#fff;
+  padding:10px 13px;
+  border-radius:999px;
+  font-size:13px;
+  opacity:0;
+  transition:opacity .18s;
+  z-index:99;
+  max-width:92%;
+  text-align:center;
+  box-shadow:0 4px 16px rgba(0,0,0,.25);
+}
+.toast.show{opacity:1;}
+@media(min-width:700px){
+  .formGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+}
+@media(max-width:390px){
+  .top,.row,.row3{grid-template-columns:1fr}
+  input[type="date"].dateCompact{
+    width:176px;
+    max-width:176px;
+    min-width:176px;
+    font-size:14px;
+  }
+  .dateHint{font-size:11px}
+  .tagItem{grid-template-columns:1fr}
+  .tagTools{justify-content:flex-end}
+}
+#storageWarning{color:var(--ng);font-size:13px;line-height:1.5;margin:8px 0}
+#backupAllText{min-height:100px;font-size:16px}
+button:disabled{opacity:.45} .tagLabel{min-height:36px} .tagLabel input{width:22px;height:22px;flex:none;accent-color:var(--primary)}
+.toast{pointer-events:none;bottom:calc(18px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SNS投稿文メーカー</h1>
+  <div class="mini" id="offlineStatus">Web版 v1.0</div>
+  <div id="storageWarning" role="status" hidden></div>
+
+  <div class="top">
+    <div class="card">
+      <div class="label">判定</div>
+      <div id="judge" class="big ok">投稿OK（安全）</div>
+      <div class="mini">安全ライン：<b>275</b></div>
+    </div>
+    <div class="card">
+      <div class="label">X換算</div>
+      <div class="big"><span id="wlen">0</span> / 280</div>
+      <div class="mini">残り：<b id="remain">280</b> / 安全残り：<b id="safeRemain">275</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">生成文</div>
+    <textarea id="output" class="output" placeholder="ここに生成文が入ります。直接編集もできます。"></textarea>
+    <div class="row">
+      <button id="copyBtn" class="primary">生成文をコピー</button>
+      <button id="openXBtn">X投稿画面を開く</button>
+      <button class="undoAction undo">Undo</button>
+      <button id="selectBtn">全文選択</button>
+      <button id="clearOutputBtn">生成文をクリア</button>
+      <button id="clearUndoBtn" class="danger">Undo履歴クリア</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">入力</div>
+
+    <div class="formGrid">
+      <div>
+        <div class="label">月日</div>
+        <div class="dateWrap">
+          <input id="dateInput" class="dateCompact" type="date" />
+          <span class="dateHint">カレンダー</span>
+        </div>
+      </div>
+      <div>
+        <div class="label">会場</div>
+        <div class="venuePickerArea">
+          <div class="venuePicker">
+            <input id="venueSelect" placeholder="会場を選択、または直接入力" autocomplete="off" />
+            <button id="venueToggleBtn" type="button" class="venueToggle">候補</button>
+          </div>
+          <div id="venueOptions" class="venueOptions"></div>
+        </div>
+        <div class="mini">入力欄をタップ、または「候補」で保存済み会場を表示できます。</div>
+      </div>
+    </div>
+
+    <div style="height:10px"></div>
+    <input id="eventName" placeholder="イベント名 例：Tribu presents FUN" />
+
+    <div style="height:8px"></div>
+    <textarea id="memo" placeholder="本文メモ：例）とても良いライブでした。"></textarea>
+
+    <div class="row">
+      <button id="generateBtn" class="primary">投稿文を生成</button>
+      <button class="undoAction undo">Undo</button>
+      <button id="saveBtn">入力を保存</button>
+      <button id="clearMemoBtn">本文だけクリア</button>
+      <button id="clearInputBtn">入力をクリア</button>
+      <button id="sampleBtn">サンプル入力</button>
+    </div>
+
+    <details>
+      <summary>会場リストを編集</summary>
+      <div class="mini">1行に1会場ずつ入力してください。Xアカウント表記もそのまま保存できます。</div>
+      <textarea id="venueListText" class="venueListEdit" placeholder="@DESEOmini&#10;@SHIBUYADESEO&#10;@_StarLounge_"></textarea>
+      <div class="row">
+        <button id="saveVenueListBtn" class="primary">会場リストを保存</button>
+        <button id="addCurrentVenueBtn">現在の会場名を追加</button>
+        <button id="resetVenueListBtn">初期リストに戻す</button>
+        <button id="clearVenueListBtn" class="danger">会場リストを空にする</button>
+      </div>
+    </details>
+  </div>
+
+  <details class="card">
+    <summary>ハッシュタグ登録・編集</summary>
+    <div class="mini">ここは登録済みハッシュタグの管理専用です。投稿に使うタグの選択は下の「選択中ハッシュタグ」で行います。</div>
+
+    <div class="sectionTitle">ハッシュタグ登録</div>
+    <textarea id="tagInput" class="small" placeholder="#原宿眠眠&#10;#エレクトリックリボン #推しメシ戦記&#10;demipogune"></textarea>
+    <div class="mini">#なしで入力しても自動で付けます。スペース・改行・カンマ区切りで複数登録できます。</div>
+    <div class="row">
+      <button id="addTagsBtn" class="primary">タグを登録</button>
+      <button id="clearTagInputBtn">タグ入力欄クリア</button>
+    </div>
+
+    <div class="sectionTitle">登録済みハッシュタグを編集</div>
+    <input id="tagSearch" type="search" placeholder="登録済みタグを検索" />
+    <div id="tagManageList" class="tagList"></div>
+
+    <div class="sectionTitle">バックアップ</div>
+    <div class="row">
+      <button id="exportTagsBtn">登録タグを書き出し</button>
+      <button id="importTagsBtn">書き出し内容を取り込み</button>
+    </div>
+    <textarea id="tagBackup" class="small" placeholder="バックアップ用のタグ一覧がここに出ます"></textarea>
+    <div class="mini">機種変更や別スクリプトへ移す時は「登録タグを書き出し」→内容をコピーして保存してください。</div>
+  </details>
+
+  <div class="card">
+    <div class="label">選択中ハッシュタグ</div>
+    <div class="mini">下の一覧でチェックしたタグが、選択中ハッシュタグとして出力されます。</div>
+    <div id="tagSelectList" class="tagList"></div>
+
+    <div style="height:10px"></div>
+    <textarea id="tagOutput" class="tagOutput" readonly placeholder="チェックしたハッシュタグがここに出ます"></textarea>
+    <div class="row">
+      <select id="tagSepMode">
+        <option value="space">スペース区切り</option>
+        <option value="newline">改行区切り</option>
+      </select>
+      <button id="copyTagsBtn" class="primary">タグだけコピー</button>
+      <button id="applyTagsBtn" class="primary">生成文末尾に反映</button>
+      <button id="appendTagsBtn">生成文末尾に追加</button>
+    </div>
+    <div class="row3">
+      <button id="selectAllTagsBtn">タグ全選択</button>
+      <button id="deselectAllTagsBtn">タグ全解除</button>
+      <button id="deleteSelectedTagsBtn" class="danger">選択タグ削除</button>
+    </div>
+    <label class="checkLine">
+      <input id="autoTagsOnGenerate" type="checkbox" />
+      投稿文生成時に、選択タグを自動で末尾に付ける
+    </label>
+    <div class="mini"><b id="tagStatus">登録：0件 / 選択：0件</b></div>
+  </div>
+
+  <details class="card">
+    <summary>全データのバックアップ・復元</summary>
+    <div class="mini">下書き・会場・登録タグ・選択設定をJSONで保存できます。Undo履歴は含みません。復元は現在のデータを置き換えます。</div>
+    <div class="row"><button id="exportAllBtn">バックアップ生成</button><button id="copyAllBtn">バックアップをコピー</button><button id="downloadAllBtn">JSONファイル保存</button><button id="restoreAllBtn" class="danger">入力内容から復元</button></div>
+    <textarea id="backupAllText" placeholder="バックアップJSONを貼り付け、または生成"></textarea>
+  </details>
+  <div class="card">
+    <div class="label">補足</div>
+    <div class="mini">
+      月日はiOS標準のカレンダー入力です。はみ出し対策として日付欄だけ横幅を小さくしています。会場は候補から選ぶことも、直接入力することもできます。<br>
+      出力形式は「yyyy/mm/dd」→「会場」→「イベント名」→「本文」→「選択タグ」の順です。<br>
+      イベント名は自動で「」付きになります。すでに「」が付いている場合は二重にしません。<br>
+      「生成文末尾に反映」は、末尾にあるハッシュタグだけの行を置き換えます。タグを差し替えたい時に使ってください。<br>
+      Undo履歴は最大25件かつ64KiB相当まで保存します。容量不足時は履歴を優先して整理します。下書きやタグは端末内保存です。定期的なバックアップをおすすめします。
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast">コピーしました</div>
+
+<script>
+(() => {
+  const KEY = "sns_post_maker_v7_hashtag";
+  const VENUE_KEY = "sns_post_maker_venue_list_v1";
+  const HISTORY_KEY = "sns_post_maker_v7_hashtag_undo_stack";
+  const TAG_KEY = "sns_post_maker_hashtags_tags_v1";
+  const TAG_SELECTED_KEY = "sns_post_maker_hashtags_selected_v1";
+  const TAG_SEP_KEY = "sns_post_maker_hashtags_sep_v1";
+  const TAG_AUTO_KEY = "sns_post_maker_hashtags_auto_generate_v1";
+  const LIMIT = 280;
+  const SAFE = 275;
+  const MAX_UNDO_ITEMS = 25;
+
+  const DEFAULT_VENUES = [
+    "@DESEOmini",
+    "@SHIBUYADESEO",
+    "@_StarLounge_",
+    "@RDS_ERA",
+    "@LiveHouseMOSAiC",
+    "@Hearts_Plus2",
+    "渋谷milkyway",
+    "@chikamichi_otem",
+    "@nishieifukuJAM",
+    "@monarecords",
+    "@Hearts_Next",
+    "@livehousewaver",
+    "@ROCKCAFELOFT",
+    "@shibuyageege",
+    "@clubasia_tokyo",
+    "@loft_heaven"
+  ];
+
+  const dateInput = document.getElementById("dateInput");
+  const venueSelect = document.getElementById("venueSelect");
+  const venueOptions = document.getElementById("venueOptions");
+  const venueToggleBtn = document.getElementById("venueToggleBtn");
+  const venueListText = document.getElementById("venueListText");
+  const eventName = document.getElementById("eventName");
+  const memo = document.getElementById("memo");
+  const output = document.getElementById("output");
+
+  const judge = document.getElementById("judge");
+  const wlen = document.getElementById("wlen");
+  const remain = document.getElementById("remain");
+  const safeRemain = document.getElementById("safeRemain");
+  const toast = document.getElementById("toast");
+
+  const tagInput = document.getElementById("tagInput");
+  const addTagsBtn = document.getElementById("addTagsBtn");
+  const clearTagInputBtn = document.getElementById("clearTagInputBtn");
+  const tagOutput = document.getElementById("tagOutput");
+  const tagSepMode = document.getElementById("tagSepMode");
+  const copyTagsBtn = document.getElementById("copyTagsBtn");
+  const applyTagsBtn = document.getElementById("applyTagsBtn");
+  const appendTagsBtn = document.getElementById("appendTagsBtn");
+  const selectAllTagsBtn = document.getElementById("selectAllTagsBtn");
+  const deselectAllTagsBtn = document.getElementById("deselectAllTagsBtn");
+  const deleteSelectedTagsBtn = document.getElementById("deleteSelectedTagsBtn");
+  const tagStatus = document.getElementById("tagStatus");
+  const tagSearch = document.getElementById("tagSearch");
+  const tagManageList = document.getElementById("tagManageList");
+  const tagSelectList = document.getElementById("tagSelectList");
+  const exportTagsBtn = document.getElementById("exportTagsBtn");
+  const importTagsBtn = document.getElementById("importTagsBtn");
+  const tagBackup = document.getElementById("tagBackup");
+  const autoTagsOnGenerate = document.getElementById("autoTagsOnGenerate");
+
+  let venueList = [];
+  let undoStack = [];
+  let isRestoring = false;
+  let saveHistoryTimer = null;
+  let tags = loadTags();
+  let selectedTags = loadSelectedTags();
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(function(){ toast.classList.remove("show"); }, 1100);
+  }
+
+  function readStorage(key){
+    try { return localStorage.getItem(key); }
+    catch(e){ storageWarning('端末内保存を利用できません。バックアップをコピーしてください。'); return null; }
+  }
+  function storageWarning(msg){ const el=document.getElementById('storageWarning'); el.hidden=false; el.textContent=msg; }
+  function writeStorage(key,value){
+    try { localStorage.setItem(key,value); return true; }
+    catch(e){
+      clearUndoStack(true);
+      try { localStorage.setItem(key,value); return true; }
+      catch(e2){ storageWarning('保存できませんでした。画面の操作は続けられますが、閉じる前にバックアップしてください。'); return false; }
+    }
+  }
+  function todayISO(){
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
+  }
+
+  function dateToSlash(iso){
+    if (!iso) return "";
+    const parts = iso.split("-");
+    if (parts.length !== 3) return iso.replace(/-/g, "/");
+    return parts[0] + "/" + parts[1] + "/" + parts[2];
+  }
+
+  function wrapTitle(title){
+    const s = String(title || "").trim();
+    if (!s) return "";
+    if (s.charAt(0) === "「" && s.charAt(s.length - 1) === "」") return s;
+    return "「" + s + "」";
+  }
+
+  function isQuotaError(e){
+    return e && (
+      e.name === "QuotaExceededError" ||
+      e.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+      e.code === 22 ||
+      e.code === 1014
+    );
+  }
+
+  function trimUndoStack(){
+    if (undoStack.length > MAX_UNDO_ITEMS) {
+      undoStack = undoStack.slice(undoStack.length - MAX_UNDO_ITEMS);
+    }
+    while (undoStack.length && JSON.stringify(undoStack).length > 32768) undoStack.shift();
+  }
+
+  function clearUndoStack(silent){
+    clearTimeout(saveHistoryTimer);
+    undoStack = [];
+    try { localStorage.removeItem(HISTORY_KEY); } catch(e) {}
+    if (!silent) showToast("Undo履歴をクリアしました");
+  }
+
+  function loadUndoStack(){
+    try {
+      const raw = readStorage(HISTORY_KEY);
+      if (!raw) return;
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        undoStack = arr.slice(-MAX_UNDO_ITEMS);
+        saveUndoStack(true);
+      }
+    } catch(e) {
+      clearUndoStack(true);
+    }
+  }
+
+  function saveUndoStack(silent){
+    trimUndoStack();
+
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(undoStack));
+      return true;
+    } catch(e) {
+      // 容量超過時は古い履歴をさらに減らして再試行。
+      while (undoStack.length > 5) {
+        undoStack = undoStack.slice(Math.ceil(undoStack.length / 2));
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(undoStack));
+          if (!silent) showToast("Undo履歴を自動整理しました");
+          return true;
+        } catch(e2) {}
+      }
+
+      clearUndoStack(true);
+      if (!silent) showToast("Undo履歴を自動クリアしました");
+      return false;
+    }
+  }
+
+  function scheduleSaveUndoStack(){
+    clearTimeout(saveHistoryTimer);
+    saveHistoryTimer = setTimeout(saveUndoStack, 120);
+  }
+
+  function statesEqual(a, b){
+    return JSON.stringify(a || null) === JSON.stringify(b || null);
+  }
+
+  function pushUndo(){
+    if (isRestoring) return;
+
+    const state = getState();
+    const last = undoStack.length > 0 ? undoStack[undoStack.length - 1] : null;
+
+    if (!statesEqual(state, last)) {
+      undoStack.push(state);
+      trimUndoStack();
+      scheduleSaveUndoStack();
+    }
+  }
+
+  function undoLast(){
+    if (undoStack.length === 0) {
+      showToast("戻せる履歴がありません");
+      return;
+    }
+
+    const current = getState();
+    let prev = undoStack.pop();
+
+    while (prev && statesEqual(prev, current) && undoStack.length > 0) {
+      prev = undoStack.pop();
+    }
+
+    if (!prev || statesEqual(prev, current)) {
+      saveUndoStack();
+      showToast("戻せる履歴がありません");
+      return;
+    }
+
+    isRestoring = true;
+    setState(prev);
+    isRestoring = false;
+
+    saveState();
+    saveUndoStack();
+    updateCount();
+    showToast("1つ戻しました");
+  }
+
+  function loadVenueList(){
+    try {
+      const raw = readStorage(VENUE_KEY);
+      venueList = DEFAULT_VENUES.slice();
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) venueList = normalizeVenueList(arr);
+      }
+    } catch(e) {}
+
+    // An explicitly empty list remains empty.
+
+    renderVenueSelect();
+    renderVenueListText();
+  }
+
+  function normalizeVenueList(arr){
+    const seen = {};
+    const out = [];
+    arr.forEach(function(x){
+      const v = String(x || "").trim();
+      if (!v) return;
+      if (seen[v]) return;
+      seen[v] = true;
+      out.push(v);
+    });
+    return out;
+  }
+
+  function saveVenueList(){
+    return writeStorage(VENUE_KEY, JSON.stringify(venueList));
+  }
+
+  function renderVenueSelect(selected){
+    const current = selected !== undefined ? selected : (venueSelect.value || "");
+    venueSelect.value = current || "";
+    renderVenueOptions(false);
+  }
+
+  function renderVenueOptions(keepOpen, all){
+    const q = all ? "" : venueSelect.value.trim().toLowerCase();
+    venueOptions.innerHTML = "";
+
+    const filtered = venueList.filter(function(v){
+      if (!q) return true;
+      return v.toLowerCase().indexOf(q) !== -1;
+    });
+
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "venueOptionEmpty";
+      empty.textContent = "候補がありません。直接入力できます。";
+      venueOptions.appendChild(empty);
+    } else {
+      filtered.forEach(function(v){
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "venueOptionBtn";
+        btn.dataset.venue = v;
+        btn.textContent = v;
+        venueOptions.appendChild(btn);
+      });
+    }
+
+    if (keepOpen) venueOptions.classList.add("show");
+  }
+
+  function showVenueOptions(){
+    renderVenueOptions(true, true);
+    venueOptions.classList.add("show");
+  }
+
+  function hideVenueOptions(){
+    venueOptions.classList.remove("show");
+  }
+
+  function renderVenueListText(){
+    venueListText.value = venueList.join("\n");
+  }
+
+  function saveVenueListFromText(){
+    pushUndo();
+    const arr = venueListText.value.split(/\r?\n/);
+    venueList = normalizeVenueList(arr);
+    saveVenueList();
+    renderVenueSelect();
+    renderVenueListText();
+    saveState();
+    showToast("会場リストを保存しました");
+  }
+
+  function addCurrentVenue(){
+    const v = venueSelect.value.trim();
+    if (!v) {
+      showToast("追加する会場がありません");
+      return;
+    }
+    pushUndo();
+    if (venueList.indexOf(v) < 0) {
+      venueList.push(v);
+      saveVenueList();
+      renderVenueSelect(v);
+      renderVenueListText();
+      showToast("会場を追加しました");
+    } else {
+      showToast("すでに登録されています");
+    }
+  }
+
+  function resetVenueList(){
+    pushUndo();
+    venueList = DEFAULT_VENUES.slice();
+    saveVenueList();
+    renderVenueSelect();
+    renderVenueListText();
+    showToast("初期リストに戻しました");
+  }
+
+  function clearVenueList(){
+    pushUndo();
+    venueList = [];
+    saveVenueList();
+    renderVenueSelect();
+    renderVenueListText();
+    showToast("会場リストを空にしました");
+  }
+
+  function getState(){
+    return {
+      dateInput: dateInput.value,
+      venue: venueSelect.value,
+      eventName: eventName.value,
+      memo: memo.value,
+      output: output.value,
+      venueList: venueList.slice()
+    };
+  }
+
+  function setState(s){
+    if (!s) return;
+
+    if (Array.isArray(s.venueList)) {
+      venueList = normalizeVenueList(s.venueList);
+      saveVenueList();
+      renderVenueListText();
+    }
+
+    dateInput.value = s.dateInput || todayISO();
+    renderVenueSelect(s.venue || "");
+    eventName.value = s.eventName || "";
+    memo.value = s.memo || "";
+    output.value = s.output || "";
+    updateCount();
+  }
+
+  function saveState(){
+    const state = getState(); delete state.venueList;
+    return writeStorage(KEY, JSON.stringify(state));
+  }
+  function loadState(){
+    try {
+      const raw = readStorage(KEY);
+      if (raw) {
+        setState(JSON.parse(raw));
+        return;
+      }
+    } catch(e) {}
+    dateInput.value = todayISO();
+  }
+
+  function compactLines(lines){
+    return lines
+      .map(function(x){ return String(x || "").trim(); })
+      .filter(function(x){ return x.length > 0; })
+      .join("\n");
+  }
+
+  function generateText(){
+    const d = dateToSlash(dateInput.value);
+    const v = venueSelect.value.trim();
+    const e = wrapTitle(eventName.value);
+    const m = memo.value.trim();
+
+    let text = compactLines([
+      d,
+      v,
+      e,
+      m
+    ]);
+
+    if (autoTagsOnGenerate.checked && tagOutput.value.trim()) {
+      text = appendTagsBlock(text, tagOutput.value.trim());
+    }
+
+    output.value = text;
+    const saved = saveState();
+    updateCount();
+    showToast(saved ? "生成しました" : "生成しました（未保存）");
+  }
+
+  async function copyText(text){
+    try { await navigator.clipboard.writeText(text); showToast("コピーしました"); return true; }
+    catch(e){
+      const field=document.createElement('textarea'); field.value=text;
+      field.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px';
+      field.readOnly=true; document.body.appendChild(field); field.focus(); field.select(); field.setSelectionRange(0,field.value.length);
+      try { const ok=document.execCommand('copy'); showToast(ok ? 'コピーしました' : 'コピー失敗：長押しでコピーしてください'); return ok; }
+      catch(e2){ showToast('コピー失敗：長押しでコピーしてください'); return false; }
+      finally { field.remove(); }
+    }
+  }
+  function loadTags(){
+    try {
+      const raw = readStorage(TAG_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function(x){ return x && x.id && x.tag; });
+    } catch(e) {
+      return [];
+    }
+  }
+
+  function loadSelectedTags(){
+    try {
+      const raw = readStorage(TAG_SELECTED_KEY);
+      if (!raw) return {};
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj !== "object") return {};
+      return obj;
+    } catch(e) {
+      return {};
+    }
+  }
+
+  function saveTags(){
+    const a=writeStorage(TAG_KEY, JSON.stringify(tags));
+    const b=writeStorage(TAG_SELECTED_KEY, JSON.stringify(selectedTags));
+    return a && b;
+  }
+
+  function makeTagId(){
+    return String(Date.now()) + "_" + Math.random().toString(36).slice(2);
+  }
+
+  function normalizeTag(s){
+    if (!s) return "";
+    s = String(s).trim();
+    s = s.replace(/^＃/, "#");
+    s = s.replace(/[。、，,]+$/g, "");
+    if (!s || s === "#") return "";
+    if (s.charAt(0) !== "#") s = "#" + s;
+    return s;
+  }
+
+  function parseTags(text){
+    const parts = String(text || "")
+      .replace(/＃/g, "#")
+      .split(/[\s,、，]+/);
+
+    const result = [];
+    const seen = {};
+
+    parts.forEach(function(p){
+      const tag = normalizeTag(p);
+      if (!tag) return;
+      const key = tag.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      result.push(tag);
+    });
+
+    return result;
+  }
+
+  function escapeHtml(s){
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function selectedTagItems(){
+    return tags.filter(function(x){ return !!selectedTags[x.id]; });
+  }
+
+  function updateTagOutput(){
+    const list = selectedTagItems().map(function(x){ return x.tag; });
+    const sep = tagSepMode.value === "newline" ? "\n" : " ";
+    tagOutput.value = list.join(sep);
+    tagStatus.textContent = "登録：" + tags.length + "件 / 選択：" + list.length + "件";
+  }
+
+  function renderTags(){
+    renderManageTags();
+    renderSelectTags();
+    updateTagOutput();
+  }
+
+  function renderManageTags(){
+    const q = tagSearch.value.trim().toLowerCase();
+    tagManageList.innerHTML = "";
+
+    const filtered = tags.filter(function(x){
+      if (!q) return true;
+      return x.tag.toLowerCase().indexOf(q) !== -1;
+    });
+
+    if (filtered.length === 0) {
+      tagManageList.innerHTML = '<div class="empty">登録済みタグがありません</div>';
+      return;
+    }
+
+    filtered.forEach(function(item){
+      const div = document.createElement("div");
+      div.className = "tagItem";
+      div.innerHTML =
+        '<div class="tagText">' + escapeHtml(item.tag) + '</div>' +
+        '<div class="tagTools">' +
+          '<button type="button" data-tag-act="up" data-id="' + item.id + '">上へ</button>' +
+          '<button type="button" data-tag-act="down" data-id="' + item.id + '">下へ</button>' +
+          '<button type="button" data-tag-act="edit" data-id="' + item.id + '">編集</button>' +
+          '<button type="button" class="danger" data-tag-act="delete" data-id="' + item.id + '">削除</button>' +
+        '</div>';
+      tagManageList.appendChild(div);
+    });
+  }
+
+  function renderSelectTags(){
+    tagSelectList.innerHTML = "";
+
+    if (tags.length === 0) {
+      tagSelectList.innerHTML = '<div class="empty">登録済みタグがありません。「ハッシュタグ登録・編集」から追加してください。</div>';
+      return;
+    }
+
+    tags.forEach(function(item){
+      const checked = selectedTags[item.id] ? " checked" : "";
+      const div = document.createElement("div");
+      div.className = "tagItem selectOnly";
+      div.innerHTML =
+        '<label class="tagLabel">' +
+          '<input type="checkbox" data-select-act="toggle" data-id="' + item.id + '"' + checked + '>' +
+          '<span class="tagText">' + escapeHtml(item.tag) + '</span>' +
+        '</label>';
+      tagSelectList.appendChild(div);
+    });
+  }
+
+  function addTagsFromInput(){
+    const list = parseTags(tagInput.value);
+    if (list.length === 0) {
+      showToast("登録するタグがありません");
+      return;
+    }
+
+    const existing = {};
+    tags.forEach(function(x){ existing[x.tag.toLowerCase()] = true; });
+
+    let added = 0;
+    list.forEach(function(tag){
+      const key = tag.toLowerCase();
+      if (existing[key]) return;
+      tags.push({ id: makeTagId(), tag: tag });
+      existing[key] = true;
+      added++;
+    });
+
+    saveTags();
+    renderTags();
+
+    if (added === 0) {
+      showToast("すでに登録済みです");
+    } else {
+      tagInput.value = "";
+      showToast(String(added) + "件登録しました");
+    }
+  }
+
+  function findTagIndexById(id){
+    for (let i = 0; i < tags.length; i++) {
+      if (tags[i].id === id) return i;
+    }
+    return -1;
+  }
+
+  function moveTag(id, dir){
+    const i = findTagIndexById(id);
+    const ni = i + dir;
+    if (i < 0 || ni < 0 || ni >= tags.length) return;
+
+    const tmp = tags[i];
+    tags[i] = tags[ni];
+    tags[ni] = tmp;
+
+    saveTags();
+    renderTags();
+    showToast("並べ替えました");
+  }
+
+  function editTag(id){
+    const i = findTagIndexById(id);
+    if (i < 0) return;
+
+    const nextRaw = prompt("ハッシュタグを編集", tags[i].tag);
+    if (nextRaw == null) return;
+
+    const next = normalizeTag(nextRaw);
+    if (!next) {
+      showToast("空のタグにはできません");
+      return;
+    }
+
+    const exists = tags.some(function(x){
+      return x.id !== id && x.tag.toLowerCase() === next.toLowerCase();
+    });
+    if (exists) {
+      showToast("同じタグがすでにあります");
+      return;
+    }
+
+    tags[i].tag = next;
+    saveTags();
+    renderTags();
+    showToast("編集しました");
+  }
+
+  function deleteTag(id){
+    const i = findTagIndexById(id);
+    if (i < 0) return;
+
+    tags.splice(i, 1);
+    delete selectedTags[id];
+
+    saveTags();
+    renderTags();
+    showToast("削除しました");
+  }
+
+  function isHashtagOnlyLine(line){
+    const s = String(line || "").trim();
+    if (!s) return false;
+    const parts = s.split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return false;
+    return parts.every(function(p){ return /^#[^\s#]+$/.test(p); });
+  }
+
+  function removeTrailingHashtagBlock(text){
+    const normalized = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const lines = normalized.split("\n");
+
+    while (lines.length > 0 && lines[lines.length - 1].trim() === "") {
+      lines.pop();
+    }
+    while (lines.length > 0 && isHashtagOnlyLine(lines[lines.length - 1])) {
+      lines.pop();
+      while (lines.length > 0 && lines[lines.length - 1].trim() === "") {
+        lines.pop();
+      }
+    }
+    return lines.join("\n").trimEnd();
+  }
+
+  function appendTagsBlock(baseText, tagsText){
+    const base = String(baseText || "").trimEnd();
+    const tagsLine = String(tagsText || "").trim();
+    if (!tagsLine) return base;
+    return base ? base + "\n" + tagsLine : tagsLine;
+  }
+
+  function applyTagsToOutput(){
+    const tagsText = tagOutput.value.trim();
+    if (!tagsText) {
+      showToast("選択中のタグがありません");
+      return;
+    }
+
+    pushUndo();
+    const base = removeTrailingHashtagBlock(output.value);
+    output.value = appendTagsBlock(base, tagsText);
+    saveState();
+    updateCount();
+    showToast("生成文末尾のタグを反映しました");
+  }
+
+  function appendTagsToOutput(){
+    const tagsText = tagOutput.value.trim();
+    if (!tagsText) {
+      showToast("選択中のタグがありません");
+      return;
+    }
+
+    pushUndo();
+    output.value = appendTagsBlock(output.value, tagsText);
+    saveState();
+    updateCount();
+    showToast("生成文末尾にタグを追加しました");
+  }
+
+  venueToggleBtn.addEventListener("click", function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    if (venueOptions.classList.contains("show")) hideVenueOptions();
+    else showVenueOptions();
+  });
+
+  venueSelect.addEventListener("focus", function(){
+    showVenueOptions();
+  });
+
+  venueSelect.addEventListener("input", function(){
+    renderVenueOptions(true);
+    saveState();
+    updateCount();
+  });
+
+  venueOptions.addEventListener("click", function(e){
+    const btn = e.target.closest("[data-venue]");
+    if (!btn) return;
+    pushUndo();
+    venueSelect.value = btn.dataset.venue || "";
+    hideVenueOptions();
+    saveState();
+    updateCount();
+  });
+
+  document.addEventListener("click", function(e){
+    if (!e.target.closest(".venuePickerArea")) hideVenueOptions();
+  });
+
+  dateInput.addEventListener("change", function(){
+    saveState();
+  });
+
+  document.getElementById("generateBtn").addEventListener("click", function(){
+    pushUndo();
+    generateText();
+  });
+
+  document.querySelectorAll(".undoAction").forEach(function(btn){
+    btn.addEventListener("click", undoLast);
+  });
+
+  document.getElementById("saveBtn").addEventListener("click", function(){
+    showToast(saveState() ? "保存しました" : "保存できませんでした");
+  });
+
+  document.getElementById("clearMemoBtn").addEventListener("click", function(){
+    pushUndo();
+    memo.value = "";
+    saveState();
+    showToast("本文だけクリアしました");
+  });
+
+  document.getElementById("clearInputBtn").addEventListener("click", function(){
+    pushUndo();
+    dateInput.value = todayISO();
+    venueSelect.value = "";
+    eventName.value = "";
+    memo.value = "";
+    saveState();
+    showToast("入力をクリアしました");
+  });
+
+  document.getElementById("sampleBtn").addEventListener("click", function(){
+    pushUndo();
+    dateInput.value = "2026-05-10";
+    renderVenueSelect("@nishieifukuJAM");
+    eventName.value = "Tribu presents FUN";
+    memo.value = "とても良いライブでした。";
+    generateText();
+  });
+
+  document.getElementById("saveVenueListBtn").addEventListener("click", saveVenueListFromText);
+  document.getElementById("addCurrentVenueBtn").addEventListener("click", addCurrentVenue);
+  document.getElementById("resetVenueListBtn").addEventListener("click", resetVenueList);
+  document.getElementById("clearVenueListBtn").addEventListener("click", clearVenueList);
+
+  document.getElementById("copyBtn").addEventListener("click", function(){
+    copyText(output.value);
+  });
+
+  document.getElementById("openXBtn").addEventListener("click", async function(){
+    saveState();
+    // Use X intent to prefill the text. Opening the composer does not publish it.
+    const url = 'https://x.com/intent/post?text=' + encodeURIComponent(output.value);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  });
+
+  document.getElementById("selectBtn").addEventListener("click", function(){
+    output.focus();
+    output.select();
+  });
+
+  document.getElementById("clearOutputBtn").addEventListener("click", function(){
+    pushUndo();
+    output.value = "";
+    saveState();
+    updateCount();
+    showToast("生成文をクリアしました");
+  });
+
+  document.getElementById("clearUndoBtn").addEventListener("click", function(){
+    clearUndoStack(false);
+    saveState();
+  });
+
+  [eventName, memo, output, venueListText].forEach(function(el){
+    el.addEventListener("beforeinput", function(){
+      pushUndo();
+    });
+
+    el.addEventListener("input", function(){
+      saveState();
+      updateCount();
+    });
+
+    el.addEventListener("change", function(){
+      saveState();
+      updateCount();
+    });
+  });
+
+  [dateInput, venueSelect].forEach(function(el){
+    el.addEventListener("focus", function(){
+      pushUndo();
+    });
+
+    el.addEventListener("pointerdown", function(){
+      pushUndo();
+    });
+
+    el.addEventListener("change", function(){
+      saveState();
+      updateCount();
+    });
+  });
+
+  tagManageList.addEventListener("click", function(e){
+    const el = e.target.closest("[data-tag-act]");
+    if (!el) return;
+
+    const act = el.dataset.tagAct;
+    const id = el.dataset.id;
+
+    if (act === "up") {
+      moveTag(id, -1);
+    } else if (act === "down") {
+      moveTag(id, 1);
+    } else if (act === "edit") {
+      editTag(id);
+    } else if (act === "delete") {
+      deleteTag(id);
+    }
+  });
+
+  tagSelectList.addEventListener("change", function(e){
+    const el = e.target.closest("[data-select-act]");
+    if (!el) return;
+
+    const act = el.dataset.selectAct;
+    const id = el.dataset.id;
+
+    if (act === "toggle") {
+      selectedTags[id] = el.checked;
+      if (!el.checked) delete selectedTags[id];
+      saveTags();
+      updateTagOutput();
+    }
+  });
+
+  addTagsBtn.addEventListener("click", addTagsFromInput);
+
+  clearTagInputBtn.addEventListener("click", function(){
+    tagInput.value = "";
+  });
+
+  tagSepMode.value = readStorage(TAG_SEP_KEY) || "space";
+  tagSepMode.addEventListener("change", function(){
+    writeStorage(TAG_SEP_KEY, tagSepMode.value);
+    updateTagOutput();
+  });
+
+  copyTagsBtn.addEventListener("click", async function(){
+    if (!tagOutput.value.trim()) {
+      showToast("出力するタグがありません");
+      return;
+    }
+    await copyText(tagOutput.value);
+  });
+
+  applyTagsBtn.addEventListener("click", applyTagsToOutput);
+  appendTagsBtn.addEventListener("click", appendTagsToOutput);
+
+  selectAllTagsBtn.addEventListener("click", function(){
+    tags.forEach(function(x){
+      selectedTags[x.id] = true;
+    });
+    saveTags();
+    renderSelectTags();
+    updateTagOutput();
+    showToast("タグを全選択しました");
+  });
+
+  deselectAllTagsBtn.addEventListener("click", function(){
+    selectedTags = {};
+    saveTags();
+    renderSelectTags();
+    updateTagOutput();
+    showToast("タグを全解除しました");
+  });
+
+  deleteSelectedTagsBtn.addEventListener("click", function(){
+    const ids = {};
+    Object.keys(selectedTags).forEach(function(id){
+      if (selectedTags[id]) ids[id] = true;
+    });
+
+    const before = tags.length;
+    tags = tags.filter(function(x){ return !ids[x.id]; });
+    selectedTags = {};
+
+    saveTags();
+    renderTags();
+    showToast(String(before - tags.length) + "件削除しました");
+  });
+
+  tagSearch.addEventListener("input", renderManageTags);
+
+  exportTagsBtn.addEventListener("click", function(){
+    tagBackup.value = tags.map(function(x){ return x.tag; }).join("\n");
+    showToast("タグを書き出しました");
+  });
+
+  importTagsBtn.addEventListener("click", function(){
+    if (!tagBackup.value.trim()) {
+      showToast("取り込む内容がありません");
+      return;
+    }
+
+    const list = parseTags(tagBackup.value);
+    if (list.length === 0) {
+      showToast("タグが見つかりません");
+      return;
+    }
+
+    const existing = {};
+    tags.forEach(function(x){
+      existing[x.tag.toLowerCase()] = true;
+    });
+
+    let added = 0;
+    list.forEach(function(tag){
+      const key = tag.toLowerCase();
+      if (existing[key]) return;
+      tags.push({ id: makeTagId(), tag: tag });
+      existing[key] = true;
+      added++;
+    });
+
+    saveTags();
+    renderTags();
+    showToast(String(added) + "件取り込みました");
+  });
+
+  autoTagsOnGenerate.checked = readStorage(TAG_AUTO_KEY) === "1";
+  autoTagsOnGenerate.addEventListener("change", function(){
+    writeStorage(TAG_AUTO_KEY, autoTagsOnGenerate.checked ? "1" : "0");
+  });
+
+  const urlRe = /\b((?:https?:\/\/|www\.)[^\s<>"'()]+)\b/gi;
+  const reEmoji = /\p{Extended_Pictographic}/u;
+
+  function isCJKorFullwidth(cp){
+    return (
+      (cp >= 0x1100 && cp <= 0x11FF) ||
+      (cp >= 0x2E80 && cp <= 0x2FFF) ||
+      (cp >= 0x3000 && cp <= 0x303F) ||
+      (cp >= 0x3040 && cp <= 0x30FF) ||
+      (cp >= 0x3400 && cp <= 0x4DBF) ||
+      (cp >= 0x4E00 && cp <= 0x9FFF) ||
+      (cp >= 0xAC00 && cp <= 0xD7AF) ||
+      (cp >= 0xF900 && cp <= 0xFAFF) ||
+      (cp >= 0xFE10 && cp <= 0xFE6F) ||
+      (cp >= 0xFF00 && cp <= 0xFFEF) ||
+      (cp >= 0x20000 && cp <= 0x3FFFF)
+    );
+  }
+
+  const seg = (typeof Intl !== "undefined" && Intl.Segmenter)
+    ? new Intl.Segmenter("ja", { granularity:"grapheme" })
+    : null;
+
+  function weightOfSegment(s){
+    if (s === "\n" || s === "\r") return 1;
+    if (reEmoji.test(s)) return 2;
+    for (const ch of s) {
+      const cp = ch.codePointAt(0);
+      if (isCJKorFullwidth(cp)) return 2;
+    }
+    return 1;
+  }
+
+  function weightedLength(text){
+    let urls = [];
+    let m;
+    urlRe.lastIndex = 0;
+    while ((m = urlRe.exec(text)) !== null) urls.push(m[1]);
+    const withoutUrls = text.replace(urlRe, "");
+
+    let w = 0;
+    if (seg) {
+      for (const it of seg.segment(withoutUrls)) w += weightOfSegment(it.segment);
+    } else {
+      for (const ch of withoutUrls) {
+        const cp = ch.codePointAt(0);
+        if (ch === "\n" || ch === "\r") w += 1;
+        else if (reEmoji.test(ch)) w += 2;
+        else if (isCJKorFullwidth(cp)) w += 2;
+        else w += 1;
+      }
+    }
+
+    return { w: w + urls.length * 23, urlCount: urls.length };
+  }
+
+  function updateCount(){
+    const r = weightedLength(output.value || "");
+    const W = r.w;
+    wlen.textContent = String(W);
+    remain.textContent = String(LIMIT - W);
+    safeRemain.textContent = String(SAFE - W);
+
+    if (W <= SAFE) {
+      judge.textContent = "投稿OK（安全）";
+      judge.className = "big ok";
+    } else if (W <= LIMIT) {
+      judge.textContent = "投稿OK（ギリギリ）";
+      judge.className = "big ok";
+    } else {
+      judge.textContent = "超過（削る必要あり）";
+      judge.className = "big ng";
+    }
+  }
+
+  const backupAllText=document.getElementById('backupAllText');
+  function makeBackup(){ return JSON.stringify({format:'sns-post-maker',version:1,state:getState(),tags:tags.map(x=>x.tag),selected:selectedTagItems().map(x=>x.tag),separator:tagSepMode.value,autoTags:autoTagsOnGenerate.checked},null,2); }
+  document.getElementById('exportAllBtn').onclick=()=>{backupAllText.value=makeBackup();showToast('バックアップを生成しました');};
+  document.getElementById('copyAllBtn').onclick=()=>{backupAllText.value=makeBackup();copyText(backupAllText.value);};
+  document.getElementById('downloadAllBtn').onclick=()=>{backupAllText.value=makeBackup();const u=URL.createObjectURL(new Blob([backupAllText.value],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='sns-post-maker-backup-'+todayISO()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);};
+  document.getElementById('restoreAllBtn').onclick=()=>{
+    let b; try { b=JSON.parse(backupAllText.value); if(b.format!=='sns-post-maker'||b.version!==1||!b.state||!Array.isArray(b.state.venueList)||!Array.isArray(b.tags)||!Array.isArray(b.selected)||!['space','newline'].includes(b.separator)||typeof b.autoTags!=='boolean'||!['dateInput','venue','eventName','memo','output'].every(k=>typeof b.state[k]==='string')||!b.state.venueList.every(x=>typeof x==='string')||!b.tags.every(x=>typeof x==='string')||!b.selected.every(x=>typeof x==='string')) throw Error(); } catch(e){showToast('バックアップ形式が正しくありません');return;}
+    if(!confirm('現在の下書き・会場・タグを置き換えますか？'))return;
+    clearUndoStack(true); setState(b.state); tags=[]; selectedTags={};
+    const seen=new Set(), chosen=new Set(b.selected.map(x=>x.toLowerCase()));
+    b.tags.forEach(raw=>{const tag=normalizeTag(raw),key=tag.toLowerCase();if(!tag||seen.has(key))return;seen.add(key);const id=makeTagId();tags.push({id,tag});if(chosen.has(key))selectedTags[id]=true;});
+    tagSepMode.value=b.separator;autoTagsOnGenerate.checked=b.autoTags;
+    const ok=[saveState(),saveTags(),writeStorage(TAG_SEP_KEY,b.separator),writeStorage(TAG_AUTO_KEY,b.autoTags?'1':'0'),saveVenueList()].every(Boolean);renderTags();updateCount();showToast(ok?'復元しました':'復元しました（保存に失敗した項目があります）');
+  };
+  loadUndoStack();
+  loadVenueList();
+  loadState();
+  renderTags();
+  updateCount();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+    document.getElementById('offlineStatus').textContent='Web版 v1.0・オフライン準備完了';
+  }).catch(()=>{document.getElementById('offlineStatus').textContent='Web版 v1.0・オフライン未準備';});
+}
+</script>
+</body>
+</html>
